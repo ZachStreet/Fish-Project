@@ -25,7 +25,7 @@ import pandas as pd
 
 from . import analysis, boundaries, config, dashboard, forecasts, groundtruth, report, v2
 
-DEFAULT_SINCE = "2025-09-01"
+DEFAULT_SINCE = "2024-03-01"  # 60+ days before the earliest testable seizure (18 Jun 2024)
 
 
 # ---------------------------------------------------------------------------

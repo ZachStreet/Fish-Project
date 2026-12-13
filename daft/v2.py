@@ -262,6 +262,8 @@ def case_crossover(exposure: pd.DataFrame, coverage: pd.DataFrame, events: pd.Da
         return CCResult(label, 0, 0, None, None, None, hazard_days, empty)
 
     ev = events[events["loc_precision"].isin(precisions)].dropna(subset=["lat", "lon"])
+    if "date_precision" in ev.columns:  # an event needs a single interception date to be tested
+        ev = ev[ev["date_precision"].fillna("day") == "day"]
     lo = cov.first + pd.Timedelta(days=-min(P.control_shifts_days) + hazard_days)
     hi = cov.last - pd.Timedelta(days=max(P.control_shifts_days))
     ev = ev[(ev["apprehension_date"] >= lo) & (ev["apprehension_date"] <= hi)]

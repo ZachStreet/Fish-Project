@@ -37,8 +37,10 @@ def test_every_gazetteer_point_falls_in_a_monitored_region():
 
 def test_seed_loads_with_coordinates_and_unique_ids():
     gt = groundtruth.load()
-    assert len(gt) == 32
+    assert len(gt) >= 84
     assert gt["event_id"].is_unique
+    assert set(gt["date_precision"]) <= {"day", "range", "month"}
+    assert gt["source_url"].str.startswith("https://").all()
     assert gt["lat"].notna().all() and gt["region"].notna().all()
     assert set(gt["loc_precision"]) <= {"named", "approx", "region"}
 

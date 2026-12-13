@@ -64,6 +64,31 @@ PLACES: dict[str, Place] = {
     "Cassini Island": Place(-13.95, 125.62, "approx", "Kimberley Marine Park"),
     "Augustus Island": Place(-15.33, 124.55, "approx", "Kimberley Marine Park"),
     "Sahul Banks": Place(-11.60, 125.50, "approx", "AU charts 312124/312125 cover 125-126E"),
+    # Added 14 December 2026 for the extended record. Sources noted per place;
+    # "region" means no verified point: mapped loosely, never used in validation.
+    "Maningrida": Place(-12.0508, 134.2236, "named", "NT Place Names Register"),
+    "Cuthbert Point": Place(-12.0508, 134.2236, "approx", "release says near Maningrida; point not verified, placed at Maningrida"),
+    "New Year Island": Place(-10.908, 133.031, "named", "Croker Group, Wikipedia"),
+    "Malay Bay": Place(-11.392, 132.881, "approx", "ExplorOz bay position"),
+    "Trepang Bay": Place(-11.202, 131.943, "approx", "ExplorOz bay position, Cobourg Peninsula"),
+    "Deliverance Island": Place(-9.517, 141.572, "named", "Warul Kawa, Wikipedia"),
+    "Turnagain Island": Place(-9.567, 142.283, "named", "Buru Island, Wikipedia"),
+    "Adele Island": Place(-15.5242, 123.1573, "named", "Wikipedia; KBA factsheet"),
+    "Cape Londonderry": Place(-13.750, 126.917, "named", "Wikipedia"),
+    "Cape Bougainville": Place(-13.896, 126.092, "approx", "ExplorOz"),
+    "Clerke Reef": Place(-17.317, 119.350, "approx", "Rowley Shoals, Wikipedia; atoll about 16 km long"),
+    "Heywood Shoal": Place(-13.467, 124.05, "approx", "tide-station position"),
+    "Mermaid Reef": Place(-17.333, 119.333, "region", "Rowley Shoals centroid; Mermaid Reef point not verified"),
+    "Holothuria Banks": Place(-13.896, 126.092, "region", "off Bougainville Peninsula; not verified, plotted at Cape Bougainville"),
+    "Eclipse Island": Place(-13.896, 126.092, "region", "east of Bougainville Peninsula; not verified"),
+    "Vansittart Bay": Place(-13.896, 126.092, "region", "east of Bougainville Peninsula; not verified"),
+    "Barracouta Shoal": Place(-12.258, 123.042, "region", "near Ashmore Reef; not verified, plotted at Ashmore"),
+    "Money Shoal": Place(-10.0, 132.51, "region", "Arafura Marine Park centroid (Wikipedia); shoal point not verified"),
+    "Jabiru Shoals": Place(-12.0, 125.0, "region", "Timor Sea off WA; not verified, plotted at an arbitrary point in the region"),
+    "Cobourg Peninsula": Place(-11.347, 132.230, "region", "Ramsar site centroid; the peninsula is about 70 km across"),
+    "Tiwi Islands": Place(-11.6, 130.9, "region", "approximate Melville Island centroid, unverified"),
+    "Melville Island": Place(-11.6, 130.9, "region", "approximate centroid, unverified; island about 100 km across"),
+    "Kimberley Marine Park": Place(-14.5, 125.5, "region", "arbitrary point inside the park area, unverified"),
 }
 
 CACHE_FILE = config.DATA / "geocode_cache.json"

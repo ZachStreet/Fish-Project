@@ -63,7 +63,7 @@ For each region and month, the expected candidate count is the mean of the previ
 
 ## Known limitations
 
-- Announced apprehensions are a sample. The ABF reported 23 interceptions off northern Queensland and the Torres Strait by 21 May 2026; public releases describe 11 vessels there in that period.
+- Announced apprehensions are a small sample. Maritime Border Command interdicted 298 foreign fishing vessels between 1 July 2024 and 30 June 2025 (ABF release, 1 August 2025); individually announced releases in this record cover 46 vessels in that period. The ABF also reported 23 interceptions off northern Queensland and the Torres Strait by 21 May 2026, against 11 vessels in public releases there. Announcements may favour larger seizures and areas under named operations (LUNAR in the NT from December 2024, BROADSTAFF in the Torres Strait from February 2026), so they show where enforcement was publicised, not all foreign fishing.
 - Some releases give only a sea or region; those events are mapped but not validated.
 - Radar misses many small non-metal hulls; optical imagery fails under cloud, which is heavy in the wet season.
 - GFW events are algorithmic estimates of apparent behaviour.
@@ -121,9 +121,20 @@ For each published month, list 0.25 degree cells on Australia's side where clean
 
 The seizure record is extended backwards using the same sources and coding rules. The satellite record starts at least 60 days before the earliest testable event.
 
+Clarification added 14 December 2026, before any version 2 statistic was computed: an event is tested only if its release gives a single interception date (`date_precision = day`). Events dated to a range or a month are kept in the record and on the map but cannot be placed in a 3-day window.
+
+As extended on 14 December 2026 the record holds 84 announced apprehensions (107 vessels) from June 2024 to November 2026, of which 59 have an exact date and a `named` or `approx` location. The satellite record starts on 1 March 2024. Places that could not be verified against a gazetteer, Wikipedia or a chart position are coded `region` and never tested.
+
+Not every release could be used. Three batches are recorded only in the notes below:
+
+- 14 vessels boarded on 14 to 18 November 2024, location not given.
+- Two vessels destroyed during Operation Pristis (13 to 24 November 2024), location not given.
+- One vessel on 7 September 2025, described only as "in Australian waters".
+
 ## Change log
 
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-12 | Initial registration | |
 | 2026-12-14 | Version 2 registered (section above) | Version 1 test saturated (chance rate 65%, maximum lift 1.53); detections were not restricted to Australian waters; ports dominated; window included the interception day |
+| 2026-12-14 | Record extended to June 2024 (84 events); date-precision rule stated; satellite start moved to 1 March 2024 | More events for statistical power; done before any version 2 statistic was computed |

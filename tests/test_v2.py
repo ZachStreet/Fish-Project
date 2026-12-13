@@ -147,3 +147,10 @@ def test_end_to_end_dashboard_with_v2(eez, tmp_path):
     assert "Version 2: rate ratio" in html and "Better than chance" in html
     assert "Unexplained activity" in html
     assert "Version 1 (retired" in html
+
+
+def test_range_dated_events_are_not_tested():
+    exp, cov, ev = _world(effect=0.8, n_events=10, seed=5)
+    ev = ev.assign(date_precision=["range"] * 3 + ["day"] * 7)
+    r = v2.case_crossover(exp, cov, ev, n_perm=200, n_boot=50)
+    assert r.n_events == 7
