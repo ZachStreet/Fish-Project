@@ -15,7 +15,7 @@ _One or two sentences: the single most important judgement this month, with a co
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Arafura Sea and NT coast | 176 | 448 | 703.2 | No | 3 | 2 | 1,923 | 0 |
 | Timor Sea, MoU Box and Kimberley | 190 | 1,280 | 1,038.6 | No | 0 | 2 | 595 | 1 |
-| Torres Strait and Cape York | 94 | 130 | 155.8 | Yes | 0 | 2 | 46 | 0 |
+| Torres Strait and Cape York | 94 | 130 | 155.8 | Yes | 0 | 2 | 46 | 1 |
 
 **Satellite coverage** (a quiet month with few imaged days is a data gap, not a quiet sea):
 
@@ -34,7 +34,15 @@ _One or two sentences: the single most important judgement this month, with a co
 - -11.88, 127.88 (Timor Sea, MoU Box and Kimberley): 31 candidates
 - -12.38, 130.88 (Arafura Sea and NT coast): 29 candidates
 
-**Validation to date:** 21 of 27 announced apprehensions had a candidate within 50 km in the 7 days before (hit rate 78%, chance rate 62%, lift 1.25). Not yet distinguishable from chance (p = 0.07).
+**Version 2 test (primary):** Rate ratio 1.87x (95% interval 0.00 to 3.50) over 29 testable apprehensions. Not distinguishable from chance (p = 0.379). Exposure: unmatched optical detections under 20 m. Confirmatory set: 0 testable (verdict once 20).
+
+**Version 1 test (retired, for the record):** 47 of 61 announced apprehensions had a candidate within 50 km in the 7 days before (hit rate 77%, chance rate 68%, lift 1.14). Not yet distinguishable from chance (p = 0.08).
+
+**Unexplained activity (leads):** small dark boats far above the cell's own previous 12 months, with no announced
+apprehension within 50 km within 14 days. Leads to examine, not findings.
+
+- 100 km N of Groote Eylandt (cell -13.125, 136.875): 3 small dark boats against 0.0 expected, 14 imaged days, p < 0.001
+- 51 km S of Gove (cell -12.625, 136.875): 3 small dark boats against 0.3 expected, 14 imaged days, p = 0.004
 
 ## Key judgements (ANALYST)
 
