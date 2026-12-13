@@ -25,6 +25,8 @@ Can open satellite data show where foreign fishing vessels operate in Australia'
 | Australian Border Force, AFMA | Media releases | Ground truth: announced apprehensions |
 | Geoscience Australia | Australian Maritime Boundaries 2020 | MoU Box and EEZ limit |
 | Natural Earth | 1:50m land | Map coastline |
+| Marine Regions (Flanders Marine Institute) | Exclusive Economic Zones, Australia (added in version 2) | Australian side of the line |
+| Natural Earth | 1:10m ports, from the World Port Index (added in version 2) | Port exclusion |
 
 GFW data is used under its non-commercial terms, with attribution on every output.
 
@@ -67,8 +69,61 @@ For each region and month, the expected candidate count is the mean of the previ
 - GFW events are algorithmic estimates of apparent behaviour.
 - Gazetteer points marked `approx` were placed from charts and could be 15 km out.
 
+## Version 2 (registered 14 December 2026)
+
+Version 1 stays published and unchanged. Version 2 was written after seeing version 1's overall result (75% of 28 apprehensions had a candidate nearby, against 65% by chance) and one month's map, and **before any version 2 statistic was computed**. So:
+
+- Results for apprehensions dated before 15 December 2026 are **retrospective**: the design was not tuned to them, but it was chosen knowing version 1 had failed.
+- Apprehensions dated from 15 December 2026 onward form the **confirmatory** set. The confirmatory verdict is reported once at least 20 confirmatory events are testable.
+
+### Why version 1 failed
+
+1. The test saturated. "Any candidate within 50 km in 7 days" is nearly always true near the coast, so the chance rate was 65% and the largest achievable lift was 1.53.
+2. Candidates were not restricted to Australian waters, so legal activity on the Indonesian, Timor-Leste and PNG side counted.
+3. Ports, moorings and other always-busy places dominated the counts.
+4. The window included the apprehension day, when the intercepting vessel, which need not broadcast AIS, is on scene.
+
+### Cleaning, applied in this order (counts after each step are reported)
+
+1. **Australian side:** keep detections inside Australia's EEZ polygon from the Marine Regions EEZ dataset (CC BY), selected by name and logged. If the polygon cannot be loaded, version 2 is not computed. Nothing falls back silently.
+2. **MoU Box:** drop detections inside it (still reported separately).
+3. **Ports:** drop detections within 5 km of a port in Natural Earth's 1:10m ports layer (from the World Port Index).
+4. **Always-busy places:** on a 0.05 degree grid, drop cells where unmatched detections from that sensor appear in at least 75% of the months that sensor has data for (minimum 6 months), using all data older than the publication lag. This catches harbours, moorings, pearl farms and platforms that the port list misses.
+
+### Exposure
+
+- **Primary:** Sentinel-2 optical detections not matched to AIS with GFW's estimated length class under 20 m (`length='<20'`), after cleaning. If the API rejects the length filter, the primary becomes all unmatched Sentinel-2 detections and every output says so.
+- **Coverage:** a day counts as imaged at a site if the sensor recorded any detection (matched or not, any size) within 100 km of the site that day. The rate in a window is detections within **20 km** divided by imaged days. A window with no imaged days is missing, not zero.
+
+### Primary test: time-stratified case-crossover
+
+- **Events:** announced apprehensions with `named` or `approx` locations whose windows all fall inside the satellite record.
+- **Hazard window:** the **3 days before** the apprehension (days -3 to -1). The apprehension day is excluded.
+- **Control windows:** the same 3-day window shifted by -35, -28, -21, -14, +14, +21, +28 and +35 days: same days of the week, same season, none within a week of the apprehension.
+- An event is **testable** if its hazard window and at least 2 control windows were imaged.
+- **Effect size:** rate ratio = sum of hazard rates / sum of mean control rates over testable events, with a 95% bootstrap interval (5,000 resamples of events).
+- **P-value:** within-event permutation test (10,000 permutations). In each permutation, one of each event's imaged windows is chosen at random to be its hazard window. p = (1 + permutations with a rate ratio at least as large as observed) / 10,001. One-sided, alpha 0.05.
+- **Verdict:** "Better than chance" if p < 0.05, otherwise "Not distinguishable from chance".
+
+### Pre-specified secondary analyses (reported, never promoted to primary)
+
+1. 7-day hazard window (days -7 to -1), controls shifted the same way.
+2. `named` locations only.
+3. Exposure = all unmatched Sentinel-2 detections, any length.
+4. Exposure = unmatched Sentinel-1 radar detections.
+5. Version 1's binary hit test rerun on the cleaned primary exposure at 20 km and 3 days, for comparison.
+
+### Leads: the monitoring output
+
+For each published month, list 0.25 degree cells on Australia's side where cleaned primary detections per imaged day were unusually high against that cell's own previous 12 months (Poisson upper tail below 0.01, at least 3 detections), with **no announced apprehension within 50 km within 14 days either side**. These are unexplained activity: leads for an analyst to examine, not findings. They follow the same 30-day lag and grid rules as everything else, and until the confirmatory test passes they carry that warning.
+
+### Record
+
+The seizure record is extended backwards using the same sources and coding rules. The satellite record starts at least 60 days before the earliest testable event.
+
 ## Change log
 
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-12 | Initial registration | |
+| 2026-12-14 | Version 2 registered (section above) | Version 1 test saturated (chance rate 65%, maximum lift 1.53); detections were not restricted to Australian waters; ports dominated; window included the interception day |
