@@ -34,7 +34,7 @@ _One or two sentences: the single most important judgement this month, with a co
 - -11.88, 127.88 (Timor Sea, MoU Box and Kimberley): 31 candidates
 - -12.38, 130.88 (Arafura Sea and NT coast): 29 candidates
 
-**Version 2 test (primary):** Rate ratio 1.87x (95% interval 0.00 to 3.50) over 29 testable apprehensions. Not distinguishable from chance (p = 0.379). Exposure: unmatched optical detections under 20 m. Confirmatory set: 0 testable (verdict once 20).
+**Version 2 test (primary):** Rate ratio 1.87x (95% interval 0.00 to 3.50) over 42 testable apprehensions. Not distinguishable from chance (p = 0.385). Exposure: unmatched optical detections under 20 m. Confirmatory set: 0 testable (verdict once 20).
 
 **Version 1 test (retired, for the record):** 47 of 61 announced apprehensions had a candidate within 50 km in the 7 days before (hit rate 77%, chance rate 68%, lift 1.14). Not yet distinguishable from chance (p = 0.08).
 
@@ -42,7 +42,7 @@ _One or two sentences: the single most important judgement this month, with a co
 apprehension within 50 km within 14 days. Leads to examine, not findings.
 
 - 100 km N of Groote Eylandt (cell -13.125, 136.875): 3 small dark boats against 0.0 expected, 14 imaged days, p < 0.001
-- 51 km S of Gove (cell -12.625, 136.875): 3 small dark boats against 0.3 expected, 14 imaged days, p = 0.004
+- 50 km S of Nhulunbuy (cell -12.625, 136.875): 3 small dark boats against 0.3 expected, 14 imaged days, p = 0.004
 
 ## Key judgements (ANALYST)
 
