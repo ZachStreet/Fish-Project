@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+build/
+.venv/
+.env
+.pytest_cache/
+# Raw and processed satellite data never go in the repo: they are newer than
+# the publication lag. The GitHub Action keeps them in a private Actions cache.
+data/raw/
+data/processed/
+data/boundaries/*/
+data/boundaries/ne_50m_land.geojson

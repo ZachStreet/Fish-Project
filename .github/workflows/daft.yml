@@ -1,0 +1,62 @@
+name: DAFT weekly update
+
+# Every Monday 21:17 UTC (Tuesday 07:17 in Brisbane), plus a manual button.
+on:
+  schedule:
+    - cron: "17 21 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daft-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      # Raw satellite data stays in the private Actions cache, never in the
+      # public repo, because it is newer than the publication lag.
+      - name: Restore satellite cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw
+            data/boundaries
+          key: daft-data-${{ github.run_id }}
+          restore-keys: daft-data-
+
+      - name: Test
+        run: python -m pytest -q
+
+      - name: Run pipeline
+        env:
+          GFW_API_ACCESS_TOKEN: ${{ secrets.GFW_API_ACCESS_TOKEN }}
+        run: python -m daft run
+
+      - name: Commit lagged public outputs
+        run: |
+          git config user.name "daft-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for p in docs/index.html reports data/groundtruth data/forecasts data/geocode_cache.json; do
+            if [ -e "$p" ]; then git add "$p"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+          else
+            git commit -m "Weekly update $(date -u +%Y-%m-%d)"
+            git push
+          fi

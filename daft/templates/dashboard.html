@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAFT northern waters monitor</title>
+<meta name="claude:search" content="An open-source monitor of foreign fishing activity in Australia's northern waters, from the Kimberley to the Torres Strait. It maps announced Border Force apprehensions and satellite dark-vessel candidates, with monthly counts by region, a validation score and a forecast track record. A white, map-led dashboard in the style of an architect's drawing, with a yellow highlight.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededeb);--muted:light-dark(#5c5c58,#a9a9a3);--plane:light-dark(#d8d8d4,#33332f);--rule:light-dark(#c9c9c4,#45453f);--sea:light-dark(#ffffff,#1a1a19);--hi:#ffe600;--hi-ink:#111111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(30px,4.2vw,48px);line-height:1.05;margin:0 0 14px;max-width:24ch}
+h2{font-weight:500;font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 8px}
+p{max-width:68ch;margin:0 0 12px}
+a{color:inherit;text-underline-offset:3px}
+.muted{color:var(--muted)}.small{font-size:13px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end;margin-bottom:18px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.mapscroll{overflow-x:auto}
+.mapscroll svg{min-width:720px}
+.tag{font-size:13px;color:var(--muted)}
+.mapbox{position:relative;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+#map{display:block;width:100%;height:auto;background:var(--sea)}
+#map .land{fill:var(--plane);stroke:none}
+#map .aoi{fill:none;stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1}
+#map .aoil{fill:var(--muted);font-size:13px}
+#map .place,#map .aoil{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+#map .place{fill:var(--muted);font-size:12px}
+#map .gt{fill:var(--ink);stroke:var(--bg);stroke-width:1.5;cursor:pointer}
+#map .gt.region{fill:none;stroke:var(--ink);stroke-dasharray:2 2}
+#map .gt.sel{fill:var(--hi);stroke:var(--ink)}
+#map .cell{fill:var(--hi);stroke:var(--ink);stroke-width:.6}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:12px 0}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+select:focus-visible,button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.key i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-right:6px;vertical-align:-1px}
+.key i.r{background:none;border:1px dashed var(--ink)}.key i.c{border-radius:0;background:var(--hi);border:1px solid var(--ink)}
+#pick{min-height:48px;padding:10px 0;font-size:15px}
+#pick b{background:var(--hi);color:var(--hi-ink);padding:0 4px}
+</style>
+<section class="band">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>__TITLE__</h1>
+<p>__LEDE__</p>
+</div>
+<div class="tag">DAFT · Darwin Adjacent Fish Thieves<br>Data to __CUTOFF__ · updated __GENERATED__</div>
+</div>
+<div class="mapbox mapscroll"><svg id="map" role="img" aria-label="Map of Australia's northern waters with announced apprehensions and dark-vessel candidates"></svg></div>
+<div class="controls">
+<label for="month">Show</label>
+<select id="month"></select>
+<div class="key"><span><i></i>Announced apprehension (size = vessels)</span><span><i class="r"></i>Location given only as a sea or region</span><span><i class="c"></i>Dark-vessel candidates (0.25° cell)</span></div>
+</div>
+<div id="pick" aria-live="polite" class="muted">Select a point on the map to see the release behind it.</div>
+</div>
+</section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:28px;border-top:1px solid var(--ink);padding-top:22px}
+.fig b{display:block;font-size:clamp(34px,4vw,48px);font-weight:500;line-height:1}
+.fig span{display:block;font-size:14px;color:var(--muted);margin-top:6px;max-width:26ch}
+.fig.hi b{background:var(--hi);color:var(--hi-ink);display:inline-block;padding:0 6px}
+</style>
+<section class="band" style="padding-top:0">
+<div class="wrap figs">
+__FIGS__
+</div>
+</section>
+
+<style>
+.mults{display:grid;gap:22px;margin-top:18px}
+.mult h3{font-size:16px;font-weight:700;margin:0 0 6px}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;align-items:end;height:110px;border-bottom:1px solid var(--ink)}
+.bar{background:var(--ink);position:relative}
+.bar.cand{background:var(--hi);border:1px solid var(--ink)}
+.bar.zero{background:none}
+.months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;font-size:12px;color:var(--muted);margin-top:4px}
+.months span{text-align:center;overflow:hidden;white-space:nowrap}
+</style>
+<section class="band" style="background:var(--plane)">
+<div class="wrap">
+<h2>__CHART_TITLE__</h2>
+<p class="muted small">Vessels in announced apprehensions per month, one panel per region, same scale. __CHART_NOTE__</p>
+<div class="mults" id="mults"></div>
+</div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:40px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--muted);border-bottom:1px solid var(--ink)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.d{white-space:nowrap}
+</style>
+<section class="band">
+<div class="wrap two">
+<div>
+<h2>__VAL_TITLE__</h2>
+<p>__VAL_TEXT__</p>
+</div>
+<div>
+<h2>__FC_TITLE__</h2>
+<p>__FC_TEXT__</p>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Every announced apprehension in the record</h2>
+<p class="muted small">Curated from Border Force and AFMA releases. Dates are interceptions, not court dates. Locations are place-name points; dashed markers on the map are only placed to the nearest sea or region.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Date</th><th>Where</th><th>Vessels</th><th>Crew</th><th>Seized or found</th><th>Operation</th><th>Source</th></tr></thead>
+<tbody>
+__ROWS__
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--plane)">
+<div class="wrap two">
+<div>
+<h2>How to read this</h2>
+<p>A dark-vessel candidate is a ship seen by radar or optical satellite that was not broadcasting its position. It is a lead, not evidence of illegal fishing; every satellite event is an algorithmic estimate.</p>
+<p>Indonesian traditional fishers may legally fish in the MoU Box in the Timor Sea using non-motorised boats, so activity there is reported separately.</p>
+<p>Announced apprehensions are a sample. Border Force reported 23 interceptions off northern Queensland and the Torres Strait by 21 May 2026; the public releases describe 11 vessels in that area for the same period.</p>
+</div>
+<div>
+<h2>What this page will not show</h2>
+<p>Nothing newer than __LAG__ days, no individual vessel named unless an official release named it, and nothing about patrol patterns. Publishing near-real-time detections could help the people being watched.</p>
+<p class="small muted">__ATTRIB__ Coastline: Natural Earth (public domain). Apprehensions: Australian Border Force and AFMA media releases. Method and code: the DAFT repository.</p>
+</div>
+</div>
+</section>
+
+<script>
+{
+const D = __DATA__;
+const W0 = 118, E0 = 144.5, N0 = -8.5, S0 = -18.5, K = 40;
+const X = lon => (lon - W0) * K, Y = lat => (N0 - lat) * K;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg = document.getElementById('map');
+const sel = document.getElementById('month');
+const pick = document.getElementById('pick');
+svg.setAttribute('viewBox', `0 0 ${(E0 - W0) * K} ${(N0 - S0) * K}`);
+const months = [...new Set(D.apprehensions.map(a => a.date.slice(0, 7)).concat(D.cells.map(c => c.month)))].sort();
+const fmtMonth = m => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-AU', {month: 'short', year: 'numeric'}); };
+sel.innerHTML = '<option value="">All months</option>' + months.map(m => `<option value="${esc(m)}">${esc(fmtMonth(m))}</option>`).join('');
+const places = [['Darwin', 130.84, -12.46, 's'], ['Cape Wessel', 136.75, -10.98, 'n'], ['Thursday Island', 142.22, -10.58, 'w'], ['Scott Reef', 121.78, -14.05, 's'], ['Ashmore Reef', 123.05, -12.25, 'n'], ['Groote Eylandt', 136.6, -13.98, 's'], ['Gulf of Carpentaria', 139.2, -14.9, 'e'], ['Broome', 122.24, -17.96, 'e']];
+function draw() {
+  const m = sel.value;
+  const land = D.land.map(r => `<path class="land" d="M${r.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L')}Z"/>`).join('');
+  const aois = D.aois.map(a => `<rect class="aoi" x="${X(a.w)}" y="${Y(a.n)}" width="${(a.e - a.w) * K}" height="${(a.n - a.s) * K}"/><text class="aoil" x="${X(a.w) + 6}" y="${Y(a.n) + 16}">${esc(a.short)}</text>`).join('');
+  const off = {n: [0, -16, 'middle'], s: [0, 24, 'middle'], e: [8, 4, 'start'], w: [-14, 4, 'end']};
+  const pl = places.map(p => { const o = off[p[3]]; return `<circle cx="${X(p[1])}" cy="${Y(p[2])}" r="2" fill="currentColor" opacity=".45"/><text class="place" text-anchor="${o[2]}" x="${X(p[1]) + o[0]}" y="${Y(p[2]) + o[1]}">${esc(p[0])}</text>`; }).join('');
+  const cells = D.cells.filter(c => !m || c.month === m);
+  const maxc = Math.max(1, ...cells.map(c => c.count));
+  const cs = cells.map(c => { const s = 4 + 10 * Math.sqrt(c.count / maxc); return `<rect class="cell" x="${X(c.lon) - s / 2}" y="${Y(c.lat) - s / 2}" width="${s}" height="${s}"><title>${esc(c.count)} candidates, ${esc(fmtMonth(c.month))}</title></rect>`; }).join('');
+  const gts = D.apprehensions.filter(a => !m || a.date.startsWith(m)).map((a, i) => `<circle class="gt ${a.precision === 'region' ? 'region' : ''}" data-id="${esc(a.id)}" tabindex="0" cx="${X(a.lon)}" cy="${Y(a.lat)}" r="${5 + 3 * Math.sqrt(a.vessels)}"><title>${esc(a.date)} ${esc(a.place)}: ${esc(a.vessels)} vessel(s)</title></circle>`).join('');
+  svg.innerHTML = land + aois + cs + gts + pl;
+}
+function show(id) {
+  const a = D.apprehensions.find(x => x.id === id);
+  if (!a) return;
+  svg.querySelectorAll('.gt').forEach(c => c.classList.toggle('sel', c.dataset.id === id));
+  const d = new Date(a.date + 'T00:00:00').toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
+  pick.classList.remove('muted');
+  pick.innerHTML = `<b>${esc(d)}</b> ${esc(a.text)}. ${esc(a.vessels)} vessel(s)${a.crew ? ', ' + esc(a.crew) + ' crew' : ''}${a.catch ? '. ' + esc(a.catch) : ''}. <a href="${esc(a.url)}" target="_blank" rel="noopener">Source release</a>`;
+}
+svg.addEventListener('click', e => { const t = e.target.closest('.gt'); if (t) show(t.dataset.id); });
+svg.addEventListener('keydown', e => { const t = e.target.closest('.gt'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(t.dataset.id); } });
+sel.addEventListener('change', draw);
+draw();
+
+const mults = document.getElementById('mults');
+const allMonths = D.monthRange;
+const panel = (a, field, cls, unit) => {
+  const rows = allMonths.map(m => D.monthly.find(r => r.region === a.key && r.month === m) || {apprehended: 0, candidates: 0});
+  const max = Math.max(1, ...D.monthly.map(r => r[field] || 0));
+  const total = rows.reduce((s, r) => s + (r[field] || 0), 0);
+  const bars = rows.map((r, i) => `<div class="bar ${cls} ${r[field] ? '' : 'zero'}" style="height:${(100 * (r[field] || 0) / max).toFixed(1)}%" title="${esc(fmtMonth(allMonths[i]))}: ${esc(r[field] || 0)} ${unit}"></div>`).join('');
+  const labels = allMonths.map((m, i) => `<span>${i % 3 === 0 ? esc(fmtMonth(m).replace(' ', ' ')) : ''}</span>`).join('');
+  return `<div class="mult"><h3>${esc(a.name)}: ${esc(total)} ${unit}</h3><div class="bars">${bars}</div><div class="months">${labels}</div></div>`;
+};
+mults.innerHTML = D.aois.map(a => panel(a, 'apprehended', '', 'vessels seized')).join('')
+  + (D.has_satellite ? D.aois.map(a => panel(a, 'candidates', 'cand', 'dark-vessel candidates')).join('') : '');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+# Paste Border Force or other release URLs here, one per line, for the scraper to parse.
