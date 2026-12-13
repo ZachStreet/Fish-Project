@@ -17,7 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from . import analysis, boundaries, config, forecasts  # noqa: E402
+from . import analysis, boundaries, config, forecasts, v2  # noqa: E402
 
 REGION_NAMES = {k: v.name for k, v in config.AOIS.items()}
 
@@ -118,6 +118,28 @@ def build(month: str, detections: pd.DataFrame, events: pd.DataFrame, gt: pd.Dat
     hot_lines = [f"- {r.cell_lat:.2f}, {r.cell_lon:.2f} ({REGION_NAMES.get(r.region, r.region)}): "
                  f"{int(r.candidates)} candidates" for r in hot.itertuples()] or ["- None."]
 
+    # Version 2 (registered 14 December 2026): the primary test, and this month's leads.
+    try:
+        r2 = v2.run_all(gt)
+    except Exception as exc:  # never block a report draft
+        r2 = {"status": f"not computed: {exc}"}
+    if r2.get("status") == "computed":
+        pr = r2["primary"]
+        rr = pr["rate_ratio"]
+        rr_txt = "n/a" if rr is None else ("inf" if rr == float("inf") else f"{rr:.2f}x")
+        ci = f" (95% interval {pr['ci95'][0]:.2f} to {pr['ci95'][1]:.2f})" if pr.get("ci95") else ""
+        v2_line = (f"Rate ratio {rr_txt}{ci} over {pr['n_testable']} testable apprehensions. {pr['verdict']} "
+                   f"Exposure: {r2['primary_exposure']}. Confirmatory set: {r2['confirmatory']['n_testable']} testable "
+                   f"(verdict once {config.V2.confirmatory_min_events}).")
+        L = v2.leads(r2["_cleaned_primary"], r2["_coverage"], analysis.publishable(gt, "apprehension_date"), month)
+        lead_lines = [f"- {v2.near_place(r.lat, r.lon)} (cell {r.lat:.3f}, {r.lon:.3f}): {int(r.detections)} small dark "
+                      f"boats against {r.expected:.1f} expected, {int(r.imaged_days)} imaged days, p "
+                      f"{'< 0.001' if r.p_value < 0.001 else f'= {r.p_value:.3f}'}" for r in L.itertuples()] \
+            or ["- None flagged this month."]
+    else:
+        v2_line = f"Not computed: {r2.get('status')}"
+        lead_lines = ["- Version 2 has not run."]
+
     v = val.summary()
     val_line = (f"{v['hits']} of {v['n_events']} announced apprehensions had a candidate within "
                 f"{v['hit_radius_km']:.0f} km in the {v['hit_window_days']} days before "
@@ -154,7 +176,14 @@ _One or two sentences: the single most important judgement this month, with a co
 
 {chr(10).join(hot_lines)}
 
-**Validation to date:** {val_line}
+**Version 2 test (primary):** {v2_line}
+
+**Version 1 test (retired, for the record):** {val_line}
+
+**Unexplained activity (leads):** small dark boats far above the cell's own previous 12 months, with no announced
+apprehension within 50 km within 14 days. Leads to examine, not findings.
+
+{chr(10).join(lead_lines)}
 
 ## Key judgements (ANALYST)
 

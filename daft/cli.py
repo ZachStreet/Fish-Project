@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import analysis, boundaries, config, dashboard, forecasts, groundtruth, report
+from . import analysis, boundaries, config, dashboard, forecasts, groundtruth, report, v2
 
 DEFAULT_SINCE = "2025-09-01"
 
@@ -81,11 +81,37 @@ def _fetch_all(f, args, end: str) -> None:
                 if type(exc).__name__ == "BudgetExceeded":
                     raise
                 print(f"[fetch] optical detections unavailable: {exc}")
+            _fetch_v2_optical(f, aoi, args.start, end)
         if not args.skip_events:
             print(f"[fetch] {aoi.name}: AIS gaps, encounters, loitering")
             f.events(aoi, args.start, end)
         if not args.skip_effort:
             f.effort(aoi, args.start, end)
+
+
+def _fetch_v2_optical(f, aoi, start: str, end: str) -> None:
+    """Version 2 inputs: small unmatched boats (primary) and all detections (coverage)."""
+    from .gfw import FilterUnsupported
+    flag = config.RAW / "s2_small" / v2.LENGTH_FILTER_FLAG
+    if not flag.exists():
+        print(f"[fetch] {aoi.name}: optical, boats under 20 m")
+        try:
+            f.s2_small(aoi, start, end)
+        except FilterUnsupported as exc:
+            flag.parent.mkdir(parents=True, exist_ok=True)
+            flag.write_text(str(exc))
+            print(f"[fetch] length filter rejected; version 2 uses its registered fallback. {exc}")
+        except Exception as exc:
+            if type(exc).__name__ == "BudgetExceeded":
+                raise
+            print(f"[fetch] small-boat optical detections unavailable: {exc}")
+    print(f"[fetch] {aoi.name}: optical, all detections (coverage)")
+    try:
+        f.s2_all(aoi, start, end)
+    except Exception as exc:
+        if type(exc).__name__ == "BudgetExceeded":
+            raise
+        print(f"[fetch] all-detections optical unavailable: {exc}")
 
 
 def cmd_scrape(args) -> None:
@@ -96,7 +122,7 @@ def cmd_scrape(args) -> None:
 
 
 def _build(detections: pd.DataFrame, events: pd.DataFrame, out_dir: Path = config.PROCESSED,
-           site: Path = dashboard.OUT, gt: pd.DataFrame | None = None) -> dict:
+           site: Path = dashboard.OUT, gt: pd.DataFrame | None = None, raw: Path = config.RAW) -> dict:
     gt = groundtruth.load(allow_network=False) if gt is None else gt
     out_dir.mkdir(parents=True, exist_ok=True)
     cands = analysis.dark_candidates(detections)
@@ -109,11 +135,15 @@ def _build(detections: pd.DataFrame, events: pd.DataFrame, out_dir: Path = confi
     analysis.hotspots(cands).to_csv(out_dir / "hotspots.csv", index=False)
     val.per_event.to_csv(out_dir / "validation_events.csv", index=False)
     forecasts.base_rates(gt).to_csv(out_dir / "base_rates.csv", index=False)
-    summary = {"validation": val.summary(), "forecasts": forecasts.score(),
+    v2res = v2.run_all(gt, raw=raw)
+    summary = {"validation_v1": val.summary(), "version2": v2.public_summary(v2res),
+               "forecasts": forecasts.score(),
                "candidates": int(cands["detections"].sum()) if not cands.empty else 0,
                "apprehensions": int(len(gt))}
+    if "_per_event" in v2res:
+        v2res["_per_event"].to_csv(out_dir / "v2_events.csv", index=False)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
-    dashboard.build(detections, events, gt, out_path=site)
+    dashboard.build(detections, events, gt, out_path=site, v2res=v2res)
     return summary
 
 
@@ -131,6 +161,10 @@ def cmd_report(args) -> None:
 def cmd_run(args) -> None:
     boundaries.download()
     boundaries.land_geojson()
+    print(f"[boundaries] Australia's EEZ: {boundaries.download_au_eez()}")
+    print(f"[boundaries] ports: {boundaries.download_ports()}")
+    lay = boundaries.layers()
+    print(f"[boundaries] MoU Box loaded: {lay['mou_box'] is not None}; EEZ line loaded: {lay['eez_line'] is not None}")
     args.start, args.end = args.since, None
     args.aoi, args.refresh = None, False
     args.skip_s2 = args.skip_events = args.skip_effort = False
@@ -208,7 +242,8 @@ def cmd_demo(args) -> None:
     gt = groundtruth.load()
     det = synthetic_detections(gt, DEFAULT_SINCE, date.today().isoformat())
     out = config.ROOT / "build" / "demo"
-    summary = _build(det, pd.DataFrame(), out_dir=out / "processed", site=out / "index.html", gt=gt)
+    summary = _build(det, pd.DataFrame(), out_dir=out / "processed", site=out / "index.html", gt=gt,
+                     raw=out / "raw")
     print("[demo] SYNTHETIC DATA. Outputs in build/demo/ (git-ignored, never publish).")
     print(json.dumps(summary, indent=2, default=str))
 

@@ -90,6 +90,10 @@ def _retry(fn: Callable, attempts: int = 5, base_wait: float = 20.0):
 # ---------------------------------------------------------------------------
 
 
+class FilterUnsupported(Exception):
+    """The API rejected a filter (for example, an unsupported length class)."""
+
+
 class BudgetExceeded(RuntimeError):
     pass
 
@@ -188,10 +192,22 @@ class GFWFetcher:
     # -- Sentinel-2 optical detections (direct API call) --------------------
 
     def s2(self, aoi: config.AOI, start: str, end: str) -> pd.DataFrame:
-        """Optical detections: small wooden and fibreglass boats radar misses."""
+        """Optical detections not matched to AIS: small wooden and fibreglass boats radar misses."""
+        return self.s2_variant(aoi, start, end, "s2", "matched='false'", variant="matched-false")
+
+    def s2_small(self, aoi: config.AOI, start: str, end: str) -> pd.DataFrame:
+        """Version 2 primary exposure: unmatched optical detections, estimated length under 20 m."""
+        return self.s2_variant(aoi, start, end, "s2_small", "matched='false' AND length='<20'")
+
+    def s2_all(self, aoi: config.AOI, start: str, end: str) -> pd.DataFrame:
+        """Every optical detection, matched or not. Used only to tell imaged days from empty ones."""
+        return self.s2_variant(aoi, start, end, "s2_all", None)
+
+    def s2_variant(self, aoi: config.AOI, start: str, end: str, kind: str,
+                   filt: str | None, variant: str = "") -> pd.DataFrame:
         frames = []
         for cs, ce in month_chunks(start, end):
-            path = _cache_path("s2", aoi.key, cs, "matched-false")
+            path = _cache_path(kind, aoi.key, cs, variant)
             df = _cached(path, ce, self.refresh)
             if df is None:
                 self._check_budget()
@@ -199,10 +215,11 @@ class GFWFetcher:
                     "spatial-resolution": "HIGH",
                     "temporal-resolution": "DAILY",
                     "datasets[0]": config.DATASET_S2,
-                    "filters[0]": "matched='false'",
                     "date-range": f"{cs},{ce}",
                     "format": "JSON",
                 }
+                if filt:
+                    params["filters[0]"] = filt
 
                 def call():
                     r = requests.post(
@@ -214,11 +231,13 @@ class GFWFetcher:
                     )
                     if r.status_code in (429, 503, 524):
                         raise RuntimeError(f"{r.status_code} transient")
+                    if r.status_code in (400, 422) and filt:
+                        raise FilterUnsupported(f"{kind}: API rejected filter {filt!r}: {r.text[:200]}")
                     r.raise_for_status()
                     return r.json()
 
                 payload = _retry(call)
-                df = _normalise_detections(_flatten_report(payload), "s2", aoi.key, False)
+                df = _normalise_detections(_flatten_report(payload), kind, aoi.key, False)
                 _store(df, path)
             frames.append(df)
         return pd.concat(frames, ignore_index=True) if frames else _empty_detections()

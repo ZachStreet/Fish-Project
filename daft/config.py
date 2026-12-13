@@ -148,6 +148,43 @@ BOUNDARY_SOURCES = {
     },
 }
 
+# Version 2: Australia's EEZ polygon (Marine Regions, CC BY) and port locations.
+MARINE_REGIONS_WFS = "https://geo.vliz.be/geoserver/MarineRegions/wfs"
+AU_EEZ_NAME = "Australian Exclusive Economic Zone"
+NATURAL_EARTH_PORTS = (
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_ports.geojson"
+)
+STUDY_BOX = (118.0, -18.5, 144.5, -8.5)  # west, south, east, north: covers every AOI
+
+
+@dataclass(frozen=True)
+class V2Params:
+    """Version 2 test, registered 14 December 2026 (docs/METHODS.md). Do not edit casually."""
+    registered: str = "2026-12-14"
+    confirmatory_from: str = "2026-12-15"
+    radius_km: float = 20.0
+    hazard_days: int = 3
+    secondary_hazard_days: int = 7
+    control_shifts_days: tuple[int, ...] = (-35, -28, -21, -14, 14, 21, 28, 35)
+    min_imaged_controls: int = 2
+    coverage_radius_km: float = 100.0
+    port_buffer_km: float = 5.0
+    persist_cell_deg: float = 0.05
+    persist_share: float = 0.75
+    persist_min_months: int = 6
+    n_permutations: int = 10_000
+    n_bootstrap: int = 5_000
+    alpha: float = 0.05
+    seed: int = 20261214
+    lead_p: float = 0.01
+    lead_min_detections: int = 3
+    lead_exclusion_km: float = 50.0
+    lead_exclusion_days: int = 14
+    confirmatory_min_events: int = 20
+
+
+V2 = V2Params()
+
 NATURAL_EARTH_LAND = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson"
 )

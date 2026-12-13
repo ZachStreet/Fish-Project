@@ -44,12 +44,13 @@ pre,.scroll{overflow-x:auto}
 #map .gt.region{fill:none;stroke:var(--ink);stroke-dasharray:2 2}
 #map .gt.sel{fill:var(--hi);stroke:var(--ink)}
 #map .cell{fill:var(--hi);stroke:var(--ink);stroke-width:.6}
+#map .lead{fill:none;stroke:#d4380d;stroke-width:2.5}
 .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:12px 0}
 select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
 select:focus-visible,button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
 .key i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--ink);margin-right:6px;vertical-align:-1px}
-.key i.r{background:none;border:1px dashed var(--ink)}.key i.c{border-radius:0;background:var(--hi);border:1px solid var(--ink)}
+.key i.r{background:none;border:1px dashed var(--ink)}.key i.c{border-radius:0;background:var(--hi);border:1px solid var(--ink)}.key i.l{border-radius:0;background:none;border:2.5px solid #d4380d}
 #pick{min-height:48px;padding:10px 0;font-size:15px}
 #pick b{background:var(--hi);color:var(--hi-ink);padding:0 4px}
 </style>
@@ -66,7 +67,7 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--hi);outline-of
 <div class="controls">
 <label for="month">Show</label>
 <select id="month"></select>
-<div class="key"><span><i></i>Announced apprehension (size = vessels)</span><span><i class="r"></i>Location given only as a sea or region</span><span><i class="c"></i>Dark-vessel candidates (0.25° cell)</span></div>
+<div class="key"><span><i></i>Announced apprehension (size = vessels)</span><span><i class="r"></i>Location given only as a sea or region</span><span><i class="c"></i>__CELL_KEY__</span><span><i class="l"></i>Lead: unexplained activity</span></div>
 </div>
 <div id="pick" aria-live="polite" class="muted">Select a point on the map to see the release behind it.</div>
 </div>
@@ -125,6 +126,21 @@ td.d{white-space:nowrap}
 
 <section class="band" style="padding-top:0">
 <div class="wrap">
+<h2>Unexplained activity: leads</h2>
+<p class="muted small">__LEADS_NOTE__</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Month</th><th>Where</th><th>Boats seen</th><th>Expected</th><th>Imaged days</th><th>p</th></tr></thead>
+<tbody>
+__LEADS__
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
 <h2>Every announced apprehension in the record</h2>
 <p class="muted small">Curated from Border Force and AFMA releases. Dates are interceptions, not court dates. Locations are place-name points; dashed markers on the map are only placed to the nearest sea or region.</p>
 <div class="scroll">
@@ -142,7 +158,7 @@ __ROWS__
 <div class="wrap two">
 <div>
 <h2>How to read this</h2>
-<p>A dark-vessel candidate is a ship seen by radar or optical satellite that was not broadcasting its position. It is a lead, not evidence of illegal fishing; every satellite event is an algorithmic estimate.</p>
+<p>A dark-vessel candidate is a ship seen by radar or optical satellite that was not broadcasting its position. It is a lead, not evidence of illegal fishing; every satellite event is an algorithmic estimate. Many local boats, and patrol vessels, do not broadcast either, which is why version 2 keeps only small boats on Australia's side of the line, away from ports and places that are busy every month.</p>
 <p>Indonesian traditional fishers may legally fish in the MoU Box in the Timor Sea using non-motorised boats, so activity there is reported separately.</p>
 <p>Announced apprehensions are a sample. Border Force reported 23 interceptions off northern Queensland and the Torres Strait by 21 May 2026; the public releases describe 11 vessels in that area for the same period.</p>
 </div>
@@ -178,8 +194,9 @@ function draw() {
   if (!m) { const agg = new Map(); for (const c of cells) { const k = c.lat + ',' + c.lon; const a = agg.get(k); if (a) a.count += c.count; else agg.set(k, {lat: c.lat, lon: c.lon, count: c.count, month: ''}); } cells = [...agg.values()]; }
   const maxc = Math.max(1, ...cells.map(c => c.count));
   const cs = cells.map(c => { const s = 4 + 10 * Math.sqrt(c.count / maxc); return `<rect class="cell" x="${X(c.lon) - s / 2}" y="${Y(c.lat) - s / 2}" width="${s}" height="${s}"><title>${esc(c.count)} candidates, ${c.month ? esc(fmtMonth(c.month)) : 'all months'}</title></rect>`; }).join('');
+  const ls = (D.leads || []).filter(c => !m || c.month === m).map(c => `<rect class="lead" x="${X(c.lon) - 0.125 * K}" y="${Y(c.lat) - 0.125 * K}" width="${0.25 * K}" height="${0.25 * K}"><title>Lead: ${esc(c.count)} small dark boats, ${esc(fmtMonth(c.month))}</title></rect>`).join('');
   const gts = D.apprehensions.filter(a => !m || a.date.startsWith(m)).map((a, i) => `<circle class="gt ${a.precision === 'region' ? 'region' : ''}" data-id="${esc(a.id)}" tabindex="0" cx="${X(a.lon)}" cy="${Y(a.lat)}" r="${5 + 3 * Math.sqrt(a.vessels)}"><title>${esc(a.date)} ${esc(a.place)}: ${esc(a.vessels)} vessel(s)</title></circle>`).join('');
-  svg.innerHTML = land + aois + cs + gts + pl;
+  svg.innerHTML = land + aois + cs + ls + gts + pl;
 }
 function show(id) {
   const a = D.apprehensions.find(x => x.id === id);
