@@ -90,9 +90,58 @@ def layers() -> dict:
         elif "exclusive economic zone" in t or " eez" in f" {t}":
             eez.append(geom.boundary if geom.geom_type in ("Polygon", "MultiPolygon") else geom)
     return {
-        "mou_box": unary_union(mou) if mou else None,
+        "mou_box": unary_union(mou) if mou else mou_box_official(),
         "eez_line": unary_union(eez) if eez else None,
     }
+
+
+def _dms(d, m, s=0.0):
+    return d + m / 60 + s / 3600
+
+
+# The 1974 MoU Box, from the schedule of coordinates in "Australian Fisheries
+# Enforcement Arrangements in the Timor and Arafura Seas" (AFMA / Geoscience
+# Australia chartlet, 17 March 2020). Used when no MoU layer is found in the
+# boundary files. The b-to-c edge runs north of Ashmore Island, 12 nautical
+# miles from its territorial-sea base points; it is approximated here by an
+# arc around the Ashmore Islands, so it may be a few km out near Ashmore.
+MOU_VERTICES = {
+    "a": (-_dms(12, 11, 50), _dms(123, 48)),
+    "b": (-_dms(12, 19), _dms(123, 21)),
+    "c": (-_dms(12, 30), _dms(123, 6)),
+    "d": (-_dms(13, 15), _dms(121, 49)),
+    "e": (-_dms(13, 22, 17), _dms(121, 30)),
+    "f": (-_dms(14, 25), _dms(121, 30)),
+    "g": (-_dms(14, 25), _dms(123, 48)),
+}
+ASHMORE_CENTRE = (-12.258, 123.042)  # Ashmore Islands, Wikipedia
+
+
+@lru_cache(maxsize=1)
+def mou_box_official():
+    import math
+    from shapely.geometry import Polygon
+    v = MOU_VERTICES
+    clat, clon = ASHMORE_CENTRE
+    k = 111.32
+    cosl = math.cos(math.radians(clat))
+
+    def polar(lat, lon):
+        dy, dx = (lat - clat) * k, (lon - clon) * k * cosl
+        return math.hypot(dx, dy), math.degrees(math.atan2(dx, dy)) % 360  # km, bearing
+
+    rb, bb = polar(*v["b"])
+    rc, bc = polar(*v["c"])
+    sweep = (bb - bc) % 360  # going north first: bearing decreases from b round to c
+    arc = []
+    for i in range(1, 60):
+        t = i / 60
+        brg, r = math.radians(bb - t * sweep), rb + t * (rc - rb)
+        arc.append((clon + r * math.sin(brg) / (k * cosl), clat + r * math.cos(brg) / k))
+    ring = ([(v["a"][1], v["a"][0]), (v["b"][1], v["b"][0])] + arc
+            + [(v[x][1], v[x][0]) for x in ("c", "d", "e", "f", "g")])
+    poly = Polygon(ring)
+    return poly if poly.is_valid else poly.buffer(0)
 
 
 def in_mou_box(lon: float, lat: float) -> bool | None:

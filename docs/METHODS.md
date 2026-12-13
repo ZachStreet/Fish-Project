@@ -86,7 +86,7 @@ Version 1 stays published and unchanged. Version 2 was written after seeing vers
 ### Cleaning, applied in this order (counts after each step are reported)
 
 1. **Australian side:** keep detections inside Australia's EEZ polygon from the Marine Regions EEZ dataset (CC BY), selected by name and logged. If the polygon cannot be loaded, version 2 is not computed. Nothing falls back silently.
-2. **MoU Box:** drop detections inside it (still reported separately).
+2. **MoU Box:** drop detections inside it (still reported separately). Clarification, 14 December 2026, before any version 2 statistic: the boundary file yielded no MoU layer, so the box is built from the schedule of coordinates in AFMA and Geoscience Australia's chartlet "Australian Fisheries Enforcement Arrangements in the Timor and Arafura Seas" (17 March 2020). The edge passing 12 nautical miles north of Ashmore Island is approximated by an arc. Ashmore Reef, Cartier Island, Scott Reef and Browse Island fall inside, so apprehensions there cannot score in version 2.
 3. **Ports:** drop detections within 5 km of a port in Natural Earth's 1:10m ports layer (from the World Port Index).
 4. **Always-busy places:** on a 0.05 degree grid, drop cells where unmatched detections from that sensor appear in at least 75% of the months that sensor has data for (minimum 6 months), using all data older than the publication lag. This catches harbours, moorings, pearl farms and platforms that the port list misses.
 

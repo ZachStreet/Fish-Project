@@ -154,3 +154,14 @@ def test_range_dated_events_are_not_tested():
     ev = ev.assign(date_precision=["range"] * 3 + ["day"] * 7)
     r = v2.case_crossover(exp, cov, ev, n_perm=200, n_boot=50)
     assert r.n_events == 7
+
+
+def test_official_mou_box_contains_the_right_reefs():
+    import shapely
+    box = boundaries.mou_box_official()
+    inside = {"Ashmore": (123.042, -12.258), "Cartier": (123.55, -12.53), "Scott": (121.78, -14.05)}
+    outside = {"Adele": (123.16, -15.52), "Heywood": (124.05, -13.467), "Darwin": (130.84, -12.46)}
+    assert all(shapely.contains_xy(box, x, y) for x, y in inside.values())
+    assert not any(shapely.contains_xy(box, x, y) for x, y in outside.values())
+    km2 = box.area * 111.32 ** 2 * 0.97
+    assert 45_000 < km2 < 52_000  # "about 50,000 km2" (AFMA)
