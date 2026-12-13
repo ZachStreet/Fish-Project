@@ -161,6 +161,13 @@ class ValidationResult:
     per_event: pd.DataFrame
     params: dict
 
+    @property
+    def p_value(self) -> float | None:
+        """One-sided chance of at least this many hits if only the chance rate applied."""
+        if not self.n_events or self.null_hit_rate is None:
+            return None
+        return binom_upper_tail(self.hits, self.n_events, self.null_hit_rate)
+
     def summary(self) -> dict:
         return {
             "n_events": self.n_events,
@@ -168,8 +175,27 @@ class ValidationResult:
             "hit_rate": self.hit_rate,
             "null_hit_rate": self.null_hit_rate,
             "lift": self.lift,
+            "p_value": self.p_value,
+            "verdict": verdict(self.p_value),
             **self.params,
         }
+
+
+def binom_upper_tail(k: int, n: int, p: float) -> float:
+    """P(X >= k) for X ~ Binomial(n, p)."""
+    p = min(max(p, 0.0), 1.0)
+    return float(min(1.0, sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(max(k, 0), n + 1))))
+
+
+def verdict(p_value: float | None) -> str:
+    """Plain-language reading of the validation test (one-sided, alpha 0.05)."""
+    if p_value is None:
+        return "Not enough data to test yet."
+    if p_value < 0.001:
+        return "Better than chance (p < 0.001)."
+    if p_value < 0.05:
+        return f"Better than chance (p = {p_value:.3f})."
+    return f"Not yet distinguishable from chance (p = {p_value:.2f})."
 
 
 def _hits(cands: pd.DataFrame, gt: pd.DataFrame, radius: float, window: int,

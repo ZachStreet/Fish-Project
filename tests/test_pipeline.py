@@ -281,3 +281,12 @@ def test_afma_listing_links_relative_and_absolute():
     assert [u for u, _ in links] == ["https://www.afma.gov.au/news/six-foreign-fishers-found-guilty",
                                      "https://www.afma.gov.au/news/ten-foreign-fishers"]
     assert all(groundtruth._is_enforcement(t) for _, t in links)
+
+
+def test_binomial_tail_and_verdict():
+    from daft import analysis
+    assert abs(analysis.binom_upper_tail(21, 28, 0.6547619) - 0.196) < 0.002
+    assert abs(analysis.binom_upper_tail(0, 10, 0.3) - 1.0) < 1e-9
+    assert analysis.verdict(None).startswith("Not enough")
+    assert analysis.verdict(0.01).startswith("Better than chance")
+    assert analysis.verdict(0.2).startswith("Not yet distinguishable")

@@ -122,7 +122,7 @@ def build(month: str, detections: pd.DataFrame, events: pd.DataFrame, gt: pd.Dat
     val_line = (f"{v['hits']} of {v['n_events']} announced apprehensions had a candidate within "
                 f"{v['hit_radius_km']:.0f} km in the {v['hit_window_days']} days before "
                 f"(hit rate {_fmt((v['hit_rate'] or 0) * 100)}%, chance rate "
-                f"{_fmt((v['null_hit_rate'] or 0) * 100)}%, lift {_fmt(v['lift'], 2)}).") \
+                f"{_fmt((v['null_hit_rate'] or 0) * 100)}%, lift {_fmt(v['lift'], 2)}). {v['verdict']}") \
         if v["n_events"] else "Not enough overlapping data yet."
 
     ledger = forecasts.load()

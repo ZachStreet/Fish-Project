@@ -124,15 +124,15 @@ def build(detections: pd.DataFrame, events: pd.DataFrame, gt: pd.DataFrame,
          f"vessels in the busiest month, {busiest.index[0].strftime('%B %Y')}" if len(busiest) else "no busy month yet"),
         ("", f"{top_place[1]}", f"separate seizures near {top_place[0]}, more than any other place"
          if top_place[0] else "no repeated place yet"),
-        ("hi", f"{vs['hits']}/{vs['n_events']}" if vs and vs["n_events"] else "pending",
-         "seizures with a satellite candidate nearby in the week before" if vs and vs["n_events"]
-         else "satellite validation starts with the first data run"),
+        ("hi", f"{vs['hit_rate']:.0%} vs {vs['null_hit_rate']:.0%}" if vs and vs["n_events"] else "pending",
+         f"of seizures had a satellite candidate nearby in the week before, against chance alone. {vs['verdict']}"
+         if vs and vs["n_events"] else "satellite validation starts with the first data run"),
     ]
     figs_html = "\n".join(f'<div class="fig {c}"><b>{_e(v)}</b><span>{_e(t)}</span></div>' for c, v, t in figs)
 
     if vs and vs["n_events"]:
         val_title = (f"{vs['hit_rate']:.0%} of seizures had a candidate nearby, against "
-                     f"{vs['null_hit_rate']:.0%} by chance")
+                     f"{vs['null_hit_rate']:.0%} by chance. {vs['verdict']}")
         val_text = (f"Test fixed in advance: a radar or optical candidate within {vs['hit_radius_km']:.0f} km in the "
                     f"{vs['hit_window_days']} days before an announced apprehension. The chance rate repeats the test "
                     f"with dates shifted by {', '.join(str(abs(s)) for s in vs['null_shifts_days'][:3])} days either way. "
