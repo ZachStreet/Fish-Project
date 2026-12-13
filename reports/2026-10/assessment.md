@@ -34,7 +34,7 @@ _One or two sentences: the single most important judgement this month, with a co
 - -11.88, 127.88 (Timor Sea, MoU Box and Kimberley): 31 candidates
 - -12.38, 130.88 (Arafura Sea and NT coast): 29 candidates
 
-**Validation to date:** 21 of 27 announced apprehensions had a candidate within 50 km in the 7 days before (hit rate 78%, chance rate 62%, lift 1.25).
+**Validation to date:** 21 of 27 announced apprehensions had a candidate within 50 km in the 7 days before (hit rate 78%, chance rate 62%, lift 1.25). Not yet distinguishable from chance (p = 0.07).
 
 ## Key judgements (ANALYST)
 

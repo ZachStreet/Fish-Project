@@ -83,7 +83,7 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--hi);outline-of
 <div class="fig "><b>37</b><span>vessels in 30 announced apprehensions, September 2025 to October 2026</span></div>
 <div class="fig "><b>6</b><span>vessels in the busiest month, September 2025</span></div>
 <div class="fig "><b>3</b><span>separate seizures near Cape Wessel, more than any other place</span></div>
-<div class="fig hi"><b>21/27</b><span>seizures with a satellite candidate nearby in the week before</span></div>
+<div class="fig hi"><b>78% vs 64%</b><span>of seizures had a satellite candidate nearby in the week before, against chance alone. Not yet distinguishable from chance (p = 0.10).</span></div>
 </div>
 </section>
 
@@ -116,7 +116,7 @@ td.d{white-space:nowrap}
 <section class="band">
 <div class="wrap two">
 <div>
-<h2>78% of seizures had a candidate nearby, against 64% by chance</h2>
+<h2>78% of seizures had a candidate nearby, against 64% by chance. Not yet distinguishable from chance (p = 0.10).</h2>
 <p>Test fixed in advance: a radar or optical candidate within 50 km in the 7 days before an announced apprehension. The chance rate repeats the test with dates shifted by 90, 60, 45 days either way. Lift: 1.21x.</p>
 </div>
 <div>
@@ -206,9 +206,10 @@ function draw() {
   const aois = D.aois.map(a => `<rect class="aoi" x="${X(a.w)}" y="${Y(a.n)}" width="${(a.e - a.w) * K}" height="${(a.n - a.s) * K}"/><text class="aoil" x="${X(a.w) + 6}" y="${Y(a.n) + 16}">${esc(a.short)}</text>`).join('');
   const off = {n: [0, -16, 'middle'], s: [0, 24, 'middle'], e: [8, 4, 'start'], w: [-14, 4, 'end']};
   const pl = places.map(p => { const o = off[p[3]]; return `<circle cx="${X(p[1])}" cy="${Y(p[2])}" r="2" fill="currentColor" opacity=".45"/><text class="place" text-anchor="${o[2]}" x="${X(p[1]) + o[0]}" y="${Y(p[2]) + o[1]}">${esc(p[0])}</text>`; }).join('');
-  const cells = D.cells.filter(c => !m || c.month === m);
+  let cells = D.cells.filter(c => !m || c.month === m);
+  if (!m) { const agg = new Map(); for (const c of cells) { const k = c.lat + ',' + c.lon; const a = agg.get(k); if (a) a.count += c.count; else agg.set(k, {lat: c.lat, lon: c.lon, count: c.count, month: ''}); } cells = [...agg.values()]; }
   const maxc = Math.max(1, ...cells.map(c => c.count));
-  const cs = cells.map(c => { const s = 4 + 10 * Math.sqrt(c.count / maxc); return `<rect class="cell" x="${X(c.lon) - s / 2}" y="${Y(c.lat) - s / 2}" width="${s}" height="${s}"><title>${esc(c.count)} candidates, ${esc(fmtMonth(c.month))}</title></rect>`; }).join('');
+  const cs = cells.map(c => { const s = 4 + 10 * Math.sqrt(c.count / maxc); return `<rect class="cell" x="${X(c.lon) - s / 2}" y="${Y(c.lat) - s / 2}" width="${s}" height="${s}"><title>${esc(c.count)} candidates, ${c.month ? esc(fmtMonth(c.month)) : 'all months'}</title></rect>`; }).join('');
   const gts = D.apprehensions.filter(a => !m || a.date.startsWith(m)).map((a, i) => `<circle class="gt ${a.precision === 'region' ? 'region' : ''}" data-id="${esc(a.id)}" tabindex="0" cx="${X(a.lon)}" cy="${Y(a.lat)}" r="${5 + 3 * Math.sqrt(a.vessels)}"><title>${esc(a.date)} ${esc(a.place)}: ${esc(a.vessels)} vessel(s)</title></circle>`).join('');
   svg.innerHTML = land + aois + cs + gts + pl;
 }
