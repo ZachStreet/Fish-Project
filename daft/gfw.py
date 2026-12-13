@@ -78,7 +78,9 @@ def _retry(fn: Callable, attempts: int = 5, base_wait: float = 20.0):
             return fn()
         except Exception as exc:  # the client raises several error types
             msg = str(exc)
-            transient = any(code in msg for code in ("429", "503", "524", "timed out", "Timeout", "Connection error"))
+            transient = any(code in msg for code in ("429", "503", "524", "timed out", "Timeout", "Connection error",
+                                                     "SSLError", "SSL", "EOF", "Max retries exceeded",
+                                                     "Connection aborted", "RemoteDisconnected"))
             if not transient or i == attempts - 1:
                 raise
             time.sleep(base_wait * (i + 1))

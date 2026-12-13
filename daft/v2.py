@@ -421,21 +421,33 @@ def run_all(gt: pd.DataFrame, raw: Path = config.RAW, today: pd.Timestamp | None
     return res
 
 
+# Extra reference points used only to label leads (never ground truth).
+# Approximate town-centre positions, for labels only.
+LABEL_TOWNS = {
+    "Darwin": (-12.4381, 130.8411),
+    "Nhulunbuy": (-12.1816, 136.7784),
+    "Broome": (-17.9614, 122.2359),
+}
+
+
 def near_place(lat: float, lon: float) -> str:
     """'38 km NE of Croker Island': the nearest gazetteer place, for readable lead locations."""
     import math
     from . import gazetteer
+    refs = [(n, p.lat, p.lon) for n, p in gazetteer.PLACES.items() if p.precision != "region"]
+    refs += [(p["name"], p["lat"], p["lon"]) for p in boundaries.ports()]  # towns like Darwin and Broome
+    refs += [(n, la, lo) for n, (la, lo) in LABEL_TOWNS.items()]
     best = None
-    for name, p in gazetteer.PLACES.items():
-        if p.precision == "region":
-            continue
-        d = float(haversine_km(p.lat, p.lon, lat, lon))
+    for name, plat, plon in refs:
+        d = float(haversine_km(plat, plon, lat, lon))
         if best is None or d < best[0]:
-            best = (d, name, p)
+            best = (d, name, (plat, plon))
     if best is None:
         return f"{lat:.2f}, {lon:.2f}"
-    d, name, p = best
-    brg = (math.degrees(math.atan2((lon - p.lon) * math.cos(math.radians(lat)), lat - p.lat)) + 360) % 360
+    d, name, (plat, plon) = best
+    if d < 3:
+        return f"at {name}"
+    brg = (math.degrees(math.atan2((lon - plon) * math.cos(math.radians(lat)), lat - plat)) + 360) % 360
     pts = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
     return f"{d:.0f} km {pts[int((brg + 22.5) // 45) % 8]} of {name}"
 

@@ -138,3 +138,4 @@ Not every release could be used. Three batches are recorded only in the notes be
 | 2026-12-12 | Initial registration | |
 | 2026-12-14 | Version 2 registered (section above) | Version 1 test saturated (chance rate 65%, maximum lift 1.53); detections were not restricted to Australian waters; ports dominated; window included the interception day |
 | 2026-12-14 | Record extended to June 2024 (84 events); date-precision rule stated; satellite start moved to 1 March 2024 | More events for statistical power; done before any version 2 statistic was computed |
+| 2026-12-14 | First version 2 run (run 4) recomputed; analysis unchanged | A network error left the optical coverage data for the Timor Sea region incomplete from March 2025, which biases the coverage adjustment there. Retries added; results recomputed on complete data. Run 4 gave rate ratio 1.87 (95% interval 0.00 to 3.50), p = 0.379, 29 testable events, kept here for the record |
